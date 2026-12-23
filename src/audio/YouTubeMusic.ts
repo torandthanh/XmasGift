@@ -8,8 +8,8 @@
 
 /** The song played after the gift opens. Paste another YouTube link here to change it. */
 export const XMAS_SONG = {
-  url: 'https://www.youtube.com/watch?v=aAkMkVFwAoo',
-  title: 'All I Want for Christmas Is You — Mariah Carey',
+  url: 'https://www.youtube.com/watch?v=0BikBZ01xzU',
+  title: 'Thank You Santa Man — Superdou',
 };
 
 export type SongState = 'idle' | 'loading' | 'playing' | 'paused' | 'blocked' | 'error';
