@@ -87,8 +87,9 @@ body,
   font-weight: 500;
   font-size: clamp(34px, 6.4vw, 84px);
   letter-spacing: 0.2em;
-  line-height: 1.05;
+  line-height: 1.25;
   padding-left: 0.22em;
+  padding-top: 0.12em; /* room for Vietnamese accents on capitals */
   background: linear-gradient(180deg, #fffaf0 0%, #ffe7b5 55%, #e2b86a 100%);
   -webkit-background-clip: text;
   background-clip: text;

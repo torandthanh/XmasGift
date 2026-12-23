@@ -9,31 +9,31 @@ function useUI(exp: Experience): UIState {
 }
 
 const STEPS: { icon: 'fist' | 'palm' | 'rotate' | 'up'; label: string }[] = [
-  { icon: 'fist', label: 'Charge' },
-  { icon: 'palm', label: 'Release' },
-  { icon: 'rotate', label: 'Gather' },
-  { icon: 'up', label: 'Reveal' },
+  { icon: 'fist', label: 'Tích tụ' },
+  { icon: 'palm', label: 'Giải phóng' },
+  { icon: 'rotate', label: 'Hội tụ' },
+  { icon: 'up', label: 'Mở quà' },
 ];
 
 function instructionFor(phase: ExperienceState, pointer: boolean, giftStep: 'close' | 'open' = 'close'): { icon?: 'fist' | 'palm' | 'rotate' | 'up'; text: string; emphasis?: boolean } | null {
   switch (phase) {
     case 'CAMERA_INITIALIZING':
-      return { text: 'Waking up the camera…' };
+      return { text: 'Đang khởi động camera…' };
     case 'READY':
-      return { icon: 'fist', text: pointer ? 'Press and hold to charge the magic' : 'Make a fist to charge the magic' };
+      return { icon: 'fist', text: pointer ? 'Nhấn giữ để tích tụ phép màu' : 'Nắm tay lại để tích tụ phép màu' };
     case 'CHARGING':
-      return { icon: 'fist', text: pointer ? 'Keep holding…' : 'Keep your fist closed…' };
+      return { icon: 'fist', text: pointer ? 'Tiếp tục giữ…' : 'Giữ chặt nắm tay…' };
     case 'WAITING_FOR_OPEN_PALM':
-      return { icon: 'palm', text: pointer ? 'LET GO TO RELEASE THE MAGIC' : 'OPEN YOUR HAND TO RELEASE THE MAGIC', emphasis: true };
+      return { icon: 'palm', text: pointer ? 'THẢ RA ĐỂ GIẢI PHÓNG PHÉP MÀU' : 'XÒE TAY ĐỂ GIẢI PHÓNG PHÉP MÀU', emphasis: true };
     case 'WAITING_FOR_CLOCKWISE_ROTATION':
-      return { icon: 'rotate', text: pointer ? 'Draw a clockwise circle to gather the snow' : 'Rotate your open hand clockwise' };
+      return { icon: 'rotate', text: pointer ? 'Vẽ một vòng tròn theo chiều kim đồng hồ để gom tuyết' : 'Xoay bàn tay đang mở theo chiều kim đồng hồ' };
     case 'WAITING_FOR_UPWARD_SWIPE':
-      return { icon: 'up', text: pointer ? 'Swipe up to reveal your gift' : 'Swipe your hand upward' };
+      return { icon: 'up', text: pointer ? 'Vuốt lên để nhận quà' : 'Vuốt tay lên trên' };
     case 'WAITING_FOR_GIFT_OPEN':
-      if (pointer) return { icon: 'palm', text: 'Tap to unwrap your gift' };
+      if (pointer) return { icon: 'palm', text: 'Chạm để mở quà' };
       return giftStep === 'close'
-        ? { icon: 'fist', text: 'Close your hand around the gift…' }
-        : { icon: 'palm', text: 'NOW OPEN YOUR HAND TO UNWRAP IT', emphasis: true };
+        ? { icon: 'fist', text: 'Nắm tay quanh hộp quà…' }
+        : { icon: 'palm', text: 'GIỜ XÒE TAY RA ĐỂ MỞ QUÀ', emphasis: true };
     default:
       return null;
   }
@@ -54,14 +54,14 @@ export function ExperienceUI({ exp }: { exp: Experience }) {
           <header className="hud-top">
             <StatusPill ui={ui} />
             <div className="hud-actions">
-              <IconButton label={ui.muted ? 'Unmute sound' : 'Mute sound'} onClick={() => exp.toggleMute()} icon={ui.muted ? 'muted' : 'sound'} />
+              <IconButton label={ui.muted ? 'Bật âm thanh' : 'Tắt âm thanh'} onClick={() => exp.toggleMute()} icon={ui.muted ? 'muted' : 'sound'} />
               {ui.cameraStatus === 'live' && (
-                <IconButton label={ui.previewOn ? 'Hide camera preview' : 'Show camera preview'} onClick={() => exp.togglePreview()} icon="camera" active={ui.previewOn} />
+                <IconButton label={ui.previewOn ? 'Ẩn xem trước camera' : 'Hiện xem trước camera'} onClick={() => exp.togglePreview()} icon="camera" active={ui.previewOn} />
               )}
               {ui.phase !== 'CAMERA_INITIALIZING' && ui.phase !== 'READY' && (
-                <IconButton label="Replay from the tree" onClick={() => exp.restart()} icon="replay" />
+                <IconButton label="Xem lại từ cây thông" onClick={() => exp.restart()} icon="replay" />
               )}
-              <IconButton label="Exit to start screen" onClick={() => exp.exit()} icon="close" />
+              <IconButton label="Thoát về màn hình chính" onClick={() => exp.exit()} icon="close" />
             </div>
           </header>
 
@@ -110,7 +110,7 @@ function Notice({ exp, message }: { exp: Experience; message: string }) {
     <div className="notice" role="status">
       <span>{message}</span>
       <button className="link-btn" onClick={() => exp.retryCamera()}>
-        Try camera again
+        Thử lại camera
       </button>
     </div>
   );
@@ -120,15 +120,15 @@ function IntroScreen({ exp, loading }: { exp: Experience; loading: boolean }) {
   return (
     <div className="intro">
       <div className="intro-inner">
-        <p className="eyebrow">An interactive winter tale</p>
+        <p className="eyebrow">Một câu chuyện mùa đông tương tác</p>
         <h1 className="title">
-          <span>CHRISTMAS</span> <span>MAGIC</span>
+          <span>PHÉP MÀU</span> <span>GIÁNG SINH</span>
         </h1>
-        <p className="subtitle">Make a little magic with your hands.</p>
+        <p className="subtitle">Tạo nên chút phép màu bằng đôi tay của bạn.</p>
         <button className="primary-btn" disabled={loading} onClick={() => exp.start()}>
-          {loading ? 'Preparing the magic…' : 'START THE MAGIC'}
+          {loading ? 'Đang chuẩn bị phép màu…' : 'BẮT ĐẦU PHÉP MÀU'}
         </button>
-        <ol className="steps" aria-label="How it works">
+        <ol className="steps" aria-label="Cách chơi">
           {STEPS.map((s) => (
             <li key={s.label}>
               <Icon name={s.icon} />
@@ -136,7 +136,7 @@ function IntroScreen({ exp, loading }: { exp: Experience; loading: boolean }) {
             </li>
           ))}
         </ol>
-        <p className="privacy">Uses your camera for hand tracking. Video stays on your device. No camera? Touch and mouse work too.</p>
+        <p className="privacy">Camera chỉ dùng để nhận diện bàn tay, video không rời khỏi thiết bị của bạn. Không có camera? Bạn vẫn chơi được bằng cảm ứng hoặc chuột.</p>
       </div>
     </div>
   );
@@ -144,16 +144,16 @@ function IntroScreen({ exp, loading }: { exp: Experience; loading: boolean }) {
 
 function StatusPill({ ui }: { ui: UIState }) {
   let cls = 'off';
-  let text = 'Camera off';
+  let text = 'Camera tắt';
   if (ui.cameraStatus === 'starting') {
     cls = 'starting';
-    text = 'Starting camera';
+    text = 'Đang bật camera';
   } else if (ui.cameraStatus === 'live') {
     cls = ui.handPresent ? 'live' : 'searching';
-    text = ui.handPresent ? 'Hand tracked' : 'Camera on';
+    text = ui.handPresent ? 'Đã nhận diện tay' : 'Camera đang bật';
   } else if (ui.cameraStatus === 'unavailable') {
     cls = 'pointer';
-    text = 'Touch & mouse mode';
+    text = 'Chế độ cảm ứng & chuột';
   }
   return (
     <div className={`status-pill ${cls}`}>
@@ -187,7 +187,7 @@ function ChargeBar({ exp }: { exp: Experience }) {
     return () => cancelAnimationFrame(id);
   }, [exp]);
   return (
-    <div className="charge" role="progressbar" aria-label="Magic charge">
+    <div className="charge" role="progressbar" aria-label="Mức phép màu">
       <div className="charge-track">
         <div className="charge-fill" ref={fill} />
       </div>
@@ -227,11 +227,11 @@ function FinalMessage({ exp }: { exp: Experience }) {
   }, []);
   return (
     <div className={`final ${show ? 'show' : ''}`}>
-      <h2 className="sr-only">Merry Christmas &amp; Happy New Year</h2>
-      <p className="final-sub">May your world be filled with magic and happiness.</p>
+      <h2 className="sr-only">Giáng Sinh An Lành &amp; Chúc Mừng Năm Mới</h2>
+      <p className="final-sub">Chúc thế giới của bạn luôn tràn ngập phép màu và hạnh phúc.</p>
       <div className="final-actions">
         <button className="ghost-btn" onClick={() => exp.restart()}>
-          <Icon name="replay" /> Make magic again
+          <Icon name="replay" /> Tạo phép màu lần nữa
         </button>
       </div>
     </div>

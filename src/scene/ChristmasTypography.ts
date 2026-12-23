@@ -1,13 +1,55 @@
 import * as THREE from 'three';
 import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js';
 import { parse as parseFont, type Font } from 'opentype.js';
-import fontUrl from '@fontsource/great-vibes/files/great-vibes-latin-400-normal.woff?url';
+import latinFontUrl from '@fontsource/great-vibes/files/great-vibes-latin-400-normal.woff?url';
+import latinExtFontUrl from '@fontsource/great-vibes/files/great-vibes-latin-ext-400-normal.woff?url';
+import vietFontUrl from '@fontsource/great-vibes/files/great-vibes-vietnamese-400-normal.woff?url';
 import { rng, smoothstep } from '../core/math';
 import type { QualitySettings } from '../core/quality';
 import { PALETTE } from './Environment';
 import { NOISE_GLSL } from './shaders/common';
 
 export const TEXT_CENTER_Y = 5.4;
+
+/** Text of the 3D words. Two-line variants are used on portrait screens. */
+const TEXT_ONE_LINE = ['Giáng Sinh An Lành'];
+const TEXT_TWO_LINES = ['Giáng Sinh', 'An Lành'];
+const GREETING_LINES = ['Giáng Sinh An Lành', 'Chúc Mừng Năm Mới'];
+
+type PathCommand = { type: string; x?: number; y?: number; x1?: number; y1?: number; x2?: number; y2?: number };
+
+/**
+ * The script font ships as separate subset files (latin, latin-ext, vietnamese), and
+ * Vietnamese text needs glyphs from all of them. Each character is taken from the first
+ * subset that has it; runs from the same subset keep their kerning and ligatures.
+ */
+class ScriptFont {
+  constructor(private fonts: Font[]) {}
+
+  private runs(text: string): { font: Font; text: string }[] {
+    const out: { font: Font; text: string }[] = [];
+    for (const ch of text) {
+      const font = this.fonts.find((f) => f.charToGlyphIndex(ch) > 0) ?? this.fonts[0];
+      const last = out[out.length - 1];
+      if (last && last.font === font) last.text += ch;
+      else out.push({ font, text: ch });
+    }
+    return out;
+  }
+
+  advance(text: string, size: number): number {
+    return this.runs(text).reduce((w, r) => w + r.font.getAdvanceWidth(r.text, size, { kerning: true }), 0);
+  }
+
+  commands(text: string, x: number, y: number, size: number): PathCommand[] {
+    const cmds: PathCommand[] = [];
+    for (const r of this.runs(text)) {
+      cmds.push(...r.font.getPath(r.text, x, y, size, { kerning: true }).commands);
+      x += r.font.getAdvanceWidth(r.text, size, { kerning: true });
+    }
+    return cmds;
+  }
+}
 
 export interface TypographyTargets {
   positions: Float32Array; // n * 3, world space (before lift)
@@ -17,7 +59,7 @@ export interface TypographyTargets {
 }
 
 /**
- * ChristmasTypography — real 3D "Merry Christmas" in an elegant script.
+ * ChristmasTypography — real 3D "Giáng Sinh An Lành" in an elegant script.
  * The font outlines are extruded with a bevel into an icy, snow-covered mesh
  * (with golden under-light). The same geometry is surface-sampled to produce
  * particle targets, so the snow particles literally assemble the letters.
@@ -25,7 +67,7 @@ export interface TypographyTargets {
  */
 export class ChristmasTypography {
   readonly group = new THREE.Group();
-  private font: Font | null = null;
+  private font: ScriptFont | null = null;
   private mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> | null = null;
   private material: THREE.MeshPhysicalMaterial;
   private uniforms = {
@@ -79,9 +121,12 @@ export class ChristmasTypography {
   }
 
   async init(): Promise<void> {
+    const load = async (url: string) => parseFont(await (await fetch(url)).arrayBuffer());
     try {
-      const buf = await (await fetch(fontUrl)).arrayBuffer();
-      this.font = parseFont(buf);
+      const latin = await load(latinFontUrl);
+      // extra subsets are optional: without them only the missing accents fall back
+      const extra = await Promise.all([latinExtFontUrl, vietFontUrl].map((u) => load(u).catch(() => null)));
+      this.font = new ScriptFont([latin, ...extra.filter((f): f is Font => f !== null)]);
     } catch (e) {
       console.warn('[Typography] script font failed to load; using canvas fallback', e);
       this.font = null;
@@ -90,7 +135,7 @@ export class ChristmasTypography {
 
   /** Chooses one or two lines depending on screen shape. */
   static linesFor(aspect: number): string[] {
-    return aspect < 1.05 ? ['Merry', 'Christmas'] : ['Merry Christmas'];
+    return aspect < 1.05 ? TEXT_TWO_LINES : TEXT_ONE_LINE;
   }
 
   /** Builds (or reuses) the text geometry for this aspect and samples `n` particle targets. */
@@ -127,17 +172,16 @@ export class ChristmasTypography {
     this.backdrop.scale.set(this.width * 1.6, this.height * 2.6, 1);
   }
 
-  private extrudeLines(font: Font, lines: string[]): THREE.BufferGeometry {
+  private extrudeLines(font: ScriptFont, lines: string[]): THREE.BufferGeometry {
     const lineWidth = lines.length === 1 ? 13 : 8.2;
     const lineGap = lines.length === 1 ? 0 : 2.1;
     const shapes: THREE.Shape[] = [];
     lines.forEach((line, li) => {
-      const adv = font.getAdvanceWidth(line, 1, { kerning: true });
+      const adv = font.advance(line, 1);
       const size = lineWidth / adv;
       const offsetX = -lineWidth / 2 + (li === 1 ? 0.4 : li === 0 && lines.length > 1 ? -0.5 : 0);
       const offsetY = lines.length === 1 ? 0 : (li === 0 ? 1 : -1) * lineGap * 0.5;
-      const path = font.getPath(line, 0, 0, size, { kerning: true });
-      shapes.push(...commandsToShapes(path.commands, offsetX, offsetY));
+      shapes.push(...commandsToShapes(font.commands(line, 0, 0, size), offsetX, offsetY));
     });
     const geo = new THREE.ExtrudeGeometry(shapes, {
       depth: 0.34,
@@ -159,16 +203,15 @@ export class ChristmasTypography {
   createGreeting(aspect: number, envMap: THREE.Texture | null): THREE.Mesh | null {
     const font = this.font;
     if (!font) return null;
-    const lines = ['Merry Christmas', '& Happy New Year'];
+    const lines = GREETING_LINES;
     const maxWidth = aspect < 1.05 ? 4.6 : 6.4;
-    const maxAdv = Math.max(...lines.map((l) => font.getAdvanceWidth(l, 1, { kerning: true })));
+    const maxAdv = Math.max(...lines.map((l) => font.advance(l, 1)));
     const size = maxWidth / maxAdv;
     const gap = size * 1.05;
     const shapes: THREE.Shape[] = [];
     lines.forEach((line, i) => {
-      const w = font.getAdvanceWidth(line, size, { kerning: true });
-      const path = font.getPath(line, 0, 0, size, { kerning: true });
-      shapes.push(...commandsToShapes(path.commands, -w / 2, (lines.length - 1 - i) * gap));
+      const w = font.advance(line, size);
+      shapes.push(...commandsToShapes(font.commands(line, 0, 0, size), -w / 2, (lines.length - 1 - i) * gap));
     });
     const geo = new THREE.ExtrudeGeometry(shapes, {
       depth: 0.14,

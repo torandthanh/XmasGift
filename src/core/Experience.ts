@@ -140,13 +140,13 @@ export class Experience {
 
   private fallbackToPointer(err: CameraError) {
     const friendly: Record<string, string> = {
-      denied: 'Camera access was blocked. You can still play with touch or mouse.',
-      'not-found': 'No camera found. Play with touch or mouse instead.',
-      'in-use': 'Your camera is busy in another app. Play with touch or mouse instead.',
-      insecure: 'Camera needs a secure (https) connection. Play with touch or mouse instead.',
-      unsupported: 'This browser can’t use the camera. Play with touch or mouse instead.',
-      model: 'Hand tracking couldn’t start on this device. Play with touch or mouse instead.',
-      unknown: 'The camera couldn’t start. Play with touch or mouse instead.',
+      denied: 'Quyền truy cập camera đã bị chặn. Bạn vẫn có thể chơi bằng cảm ứng hoặc chuột.',
+      'not-found': 'Không tìm thấy camera. Hãy chơi bằng cảm ứng hoặc chuột.',
+      'in-use': 'Camera đang được ứng dụng khác sử dụng. Hãy chơi bằng cảm ứng hoặc chuột.',
+      insecure: 'Camera cần kết nối bảo mật (https). Hãy chơi bằng cảm ứng hoặc chuột.',
+      unsupported: 'Trình duyệt này không dùng được camera. Hãy chơi bằng cảm ứng hoặc chuột.',
+      model: 'Không thể bật nhận diện bàn tay trên thiết bị này. Hãy chơi bằng cảm ứng hoặc chuột.',
+      unknown: 'Không thể khởi động camera. Hãy chơi bằng cảm ứng hoặc chuột.',
     };
     this.ui.set({ cameraStatus: 'unavailable', cameraError: friendly[err.kind] ?? friendly.unknown, inputMode: 'pointer', previewOn: false });
   }
@@ -199,7 +199,7 @@ export class Experience {
         break;
       case 'CHARGING':
         this.audio.chargeStart();
-        this.toast('Fist detected — charging the magic');
+        this.toast('Đã nhận nắm tay — đang tích tụ phép màu');
         break;
       case 'WAITING_FOR_OPEN_PALM':
         this.audio.sparkle(4);
@@ -208,7 +208,7 @@ export class Experience {
         this.audio.chargeStop();
         this.audio.explosion();
         this.scene.explode();
-        this.toast('Magic released!');
+        this.toast('Phép màu đã được giải phóng!');
         break;
       case 'WAITING_FOR_CLOCKWISE_ROTATION':
         this.recognizer.resetRotation();
@@ -217,13 +217,13 @@ export class Experience {
         break;
       case 'FORMING_MESSAGE':
         this.audio.formationChime();
-        this.toast('Clockwise rotation — gathering the snow');
+        this.toast('Xoay theo chiều kim đồng hồ — đang gom tuyết');
         break;
       case 'WAITING_FOR_UPWARD_SWIPE':
         this.recognizer.resetSwipe();
         break;
       case 'REVEALING_GIFT':
-        this.toast('Swipe up — your gift is arriving');
+        this.toast('Vuốt lên — món quà đang đến');
         this.audio.giftReveal();
         break;
       case 'WAITING_FOR_GIFT_OPEN':
@@ -235,7 +235,7 @@ export class Experience {
         this.scene.gift.setTension(0);
         this.scene.openGift();
         this.audio.giftOpen();
-        this.toast('Unwrapping your gift!');
+        this.toast('Đang mở quà!');
         break;
       case 'COMPLETED':
         this.audio.sparkle(8);
@@ -375,12 +375,12 @@ export class Experience {
 
   private gestureLabel(present: boolean, pose: string, fistHeld: boolean, rot: number): string {
     const s = this.fsm.state;
-    if (this.pointer.held && !present) return s === 'WAITING_FOR_CLOCKWISE_ROTATION' ? 'Circling' : 'Holding';
-    if (!present) return this.ui.get().inputMode === 'hand' ? (this.quality.isMobile ? 'Hold the phone at arm’s length · show your hand' : 'Show your hand') : '';
-    if (s === 'WAITING_FOR_CLOCKWISE_ROTATION' && rot > 0.05) return `Rotating ${Math.round(rot * 100)}%`;
-    if (fistHeld) return 'Fist';
-    if (pose === 'open') return 'Open palm';
-    return 'Hand detected';
+    if (this.pointer.held && !present) return s === 'WAITING_FOR_CLOCKWISE_ROTATION' ? 'Đang vẽ vòng' : 'Đang giữ';
+    if (!present) return this.ui.get().inputMode === 'hand' ? (this.quality.isMobile ? 'Cầm điện thoại xa một sải tay · đưa tay vào khung hình' : 'Đưa tay vào khung hình') : '';
+    if (s === 'WAITING_FOR_CLOCKWISE_ROTATION' && rot > 0.05) return `Đang xoay ${Math.round(rot * 100)}%`;
+    if (fistHeld) return 'Nắm tay';
+    if (pose === 'open') return 'Xòe tay';
+    return 'Đã thấy tay';
   }
 
   dispose() {

@@ -77,7 +77,7 @@ export function CameraPreview({ exp }: { exp: Experience }) {
   }, [exp]);
 
   return (
-    <div className="preview" ref={host} aria-label="Camera preview">
+    <div className="preview" ref={host} aria-label="Xem trước camera">
       <canvas ref={canvas} className="preview-overlay" />
     </div>
   );

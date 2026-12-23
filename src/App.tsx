@@ -16,7 +16,7 @@ export default function App() {
       (window as unknown as { __xmas: Experience }).__xmas = instance; // handy for debugging / automated tests
     } catch (e) {
       console.error(e);
-      setFatal('Your browser could not start WebGL, which this experience needs. Try an up-to-date Chrome, Edge or Safari.');
+      setFatal('Trình duyệt của bạn không khởi động được WebGL, thứ mà trải nghiệm này cần. Hãy thử Chrome, Edge hoặc Safari bản mới nhất.');
     }
     return () => {
       instance?.dispose();
