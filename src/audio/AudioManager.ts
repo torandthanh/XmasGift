@@ -235,6 +235,14 @@ export class AudioManager {
     }
   }
 
+  /** Fades the music box out while another song plays, and back in after. */
+  duckMusic(on: boolean) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.music.gain.cancelScheduledValues(t);
+    this.music.gain.setTargetAtTime(on ? 0 : 0.32, t, on ? 0.4 : 1.2);
+  }
+
   // ------------------------------------------------------------------ SFX
 
   chargeStart() {

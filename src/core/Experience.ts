@@ -1,4 +1,5 @@
 import { AudioManager } from '../audio/AudioManager';
+import { YouTubeMusic } from '../audio/YouTubeMusic';
 import { ChristmasScene } from '../scene/ChristmasScene';
 import { GestureRecognizer, type GestureEvent } from '../tracking/GestureRecognizer';
 import { CameraError, HandTrackingManager, type HandFrame } from '../tracking/HandTrackingManager';
@@ -55,6 +56,7 @@ export class Experience {
   readonly recognizer = new GestureRecognizer();
   readonly pointer: PointerGestureInput;
   readonly audio = new AudioManager();
+  readonly song = new YouTubeMusic();
   readonly ui: Store<UIState>;
   readonly live: LiveValues = { charge: 0, rotation: 0, swipe: 0, formation: 0, fps: 60, lastFrame: null };
 
@@ -103,6 +105,9 @@ export class Experience {
       this.scene.onFrame((dt) => this.tick(dt)),
     );
     this.tracking.onFailure = (err) => this.fallbackToPointer(err);
+    this.song.setMuted(muted);
+    // the music box steps aside while the YouTube song is playing
+    this.song.onState = (s) => this.audio.duckMusic(s === 'playing' || s === 'loading');
     this.scene.start();
     void this.load();
   }
@@ -120,6 +125,7 @@ export class Experience {
   async start() {
     if (!this.fsm.dispatch('START')) return;
     void this.audio.start(this.ui.get().muted);
+    this.song.prepare().catch((e) => console.warn('[Song] YouTube player unavailable:', e));
     this.ui.set({ cameraStatus: 'starting', cameraError: null });
     try {
       await this.tracking.start();
@@ -179,6 +185,7 @@ export class Experience {
     this.ui.set({ muted });
     if (!this.audio.started && !muted) void this.audio.start(false);
     this.audio.setMuted(muted);
+    this.song.setMuted(muted);
   }
 
   togglePreview() {
@@ -194,6 +201,7 @@ export class Experience {
     switch (to) {
       case 'IDLE':
       case 'READY':
+        if (this.song.state !== 'idle') this.song.stop();
         if (from !== 'CAMERA_INITIALIZING' && from !== 'CHARGING') this.resetStory();
         if (from === 'CHARGING') this.audio.chargeStop();
         break;
@@ -239,6 +247,7 @@ export class Experience {
         break;
       case 'COMPLETED':
         this.audio.sparkle(8);
+        this.song.play();
         break;
     }
   }
@@ -388,6 +397,7 @@ export class Experience {
     this.tracking.stop();
     this.pointer.dispose();
     this.audio.dispose();
+    this.song.dispose();
     this.scene.dispose();
   }
 }
